@@ -1,0 +1,59 @@
+name: Balanced safeguards
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: balanced-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Balanced quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install notebook parser
+        run: python -m pip install 'ipython==9.19.1'
+      - name: Validate changed source and notebooks
+        run: python .github/scripts/balanced_checks.py --base "$BASE_SHA" --head "$HEAD_SHA"
+      - name: Run documented CPU regression tests when present
+        if: ${{ hashFiles('requirements-checks.txt') != '' && hashFiles('tests/test_*.py') != '' }}
+        env:
+          MPLCONFIGDIR: ${{ runner.temp }}/matplotlib
+        run: |
+          python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-checks.txt
+          python -m pytest -q tests
+
+  secrets:
+    name: Balanced secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Scan new commits for credentials with redacted output
+        run: bash .github/scripts/scan_balanced_secrets.sh

@@ -1,0 +1,11 @@
+title = "Balanced repository secret checks"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "wandb-assignment"
+description = "W&B key assigned in source or an escaped notebook code cell"
+regex = '''(?i)WANDB_API_KEY[^\r\n]{0,48}?([a-f0-9]{40})'''
+secretGroup = 1
+keywords = ["WANDB_API_KEY"]
