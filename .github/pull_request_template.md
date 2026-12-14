@@ -1,19 +1,11 @@
-## Problem and change
+## Change
 
-Explain the requested behavior and the resulting change.
+Describe the problem and the change.
 
 ## Validation
 
-List checks actually run and their outcomes. State missing inputs, skipped checks and unverified claims.
+List the checks run and their results. Include any checks that could not run.
 
-## Review and publication
+## Risks
 
-- [ ] Scope matches the user's request; unrelated edits are excluded.
-- [ ] No credentials or private data are included.
-- [ ] Changes to instructions, checks, dependencies, permissions or deployments are called out.
-- [ ] The user explicitly approved uploading these changes before the push.
-- [ ] Merge and deployment remain pending their own explicit approval.
-
-## Risks and rollback
-
-Describe compatibility changes and how to undo the change.
+Note compatibility changes or other review considerations.

@@ -1,5 +1,3 @@
-# Review routing; branch rules do not require self-approval in this solo repository.
-/AGENTS.md @fredo123aaa
+# Review ownership for repository configuration.
 /.github/ @fredo123aaa
-/.codex/ @fredo123aaa
 /.gitleaks* @fredo123aaa
