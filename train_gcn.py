@@ -1,4 +1,6 @@
 import os
+import argparse
+from checkpoint_utils import DEFAULT_CHECKPOINT, save_checkpoint
 
 import torch
 import torch.nn as nn
@@ -224,7 +226,7 @@ def eval_retrieval(data_path, emb_dict, mol_enc, device):
 # =========================================================
 # Main Training Loop
 # =========================================================
-def main():
+def main(checkpoint_path=DEFAULT_CHECKPOINT):
     print(f"Device: {DEVICE}")
     print("Yes it is")
 
@@ -241,13 +243,14 @@ def main():
     train_ds = PreprocessedGraphDataset(TRAIN_GRAPHS, train_emb)
     train_dl = DataLoader(train_ds, batch_size=BATCH_SIZE, shuffle=True, collate_fn=collate_fn)
 
-    mol_enc = MolGNN(out_dim=emb_dim).to(DEVICE)
+    model_config = dict(hidden=128, out_dim=emb_dim, layers=LAYERS, dropout=.1)
+    mol_enc = MolGNN(**model_config).to(DEVICE)
 
     optimizer = torch.optim.Adam(mol_enc.parameters(), lr=LR)
 
-    best_mrr = 0.0
+    best_mrr = -float("inf")
     best_epoch = 0
-    model_path = f"model_checkpoint_gin_{LAYERS}_layer.pt"
+    model_path = checkpoint_path
 
     for ep in range(EPOCHS):
         train_loss = train_epoch(mol_enc, train_dl, optimizer, DEVICE)
@@ -258,21 +261,26 @@ def main():
             if current_mrr > best_mrr:
                 best_mrr = current_mrr
                 best_epoch = ep + 1
-                torch.save(mol_enc.state_dict(), model_path)
+                save_checkpoint(model_path, mol_enc, model_config)
                 print(f"Epoch {ep+1}/{EPOCHS} - loss={train_loss:.4f} - val={val_scores} **BEST** (MRR: {best_mrr:.4f})")
             else:
                 print(f"Epoch {ep+1}/{EPOCHS} - loss={train_loss:.4f} - val={val_scores}")
         else:
+            save_checkpoint(model_path, mol_enc, model_config)
+            best_epoch = ep + 1
             val_scores = {}
             print(f"Epoch {ep+1}/{EPOCHS} - loss={train_loss:.4f} - val={val_scores}")
     
-    #model_path = "model_checkpoint.pt"
-    #torch.save(mol_enc.state_dict(), model_path)
-    print(f"\nBest model from epoch {best_epoch} with MRR: {best_mrr:.4f}")
+    if best_mrr > -float('inf'):
+        print(f"Best validation model from epoch {best_epoch}, MRR: {best_mrr:.4f}")
+    else:
+        print(f"No validation set: saved final epoch {best_epoch}; no validation score claimed.")
     print(f"\nModel saved to {model_path}")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--checkpoint", default=DEFAULT_CHECKPOINT)
+    main(parser.parse_args().checkpoint)
 
 

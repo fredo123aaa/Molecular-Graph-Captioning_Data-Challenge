@@ -1,0 +1,5 @@
+# Python 3.12; tested CPU checks only, not a complete notebook/training lockfile.
+torch==2.15.0
+torch-geometric==2.8.1
+pandas==3.1.2
+pytest==9.2.0

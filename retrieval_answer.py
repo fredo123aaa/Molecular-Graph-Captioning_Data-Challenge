@@ -1,4 +1,6 @@
 import os
+import argparse
+from checkpoint_utils import DEFAULT_CHECKPOINT, load_checkpoint
 
 import pandas as pd
 import torch
@@ -78,12 +80,12 @@ def retrieve_descriptions(model, train_data, test_data, train_emb_dict, device, 
     return results_df
 
 
-def main():
+def main(checkpoint_path=DEFAULT_CHECKPOINT):
     print(f"Device: {DEVICE}")
     
     output_csv = "test_retrieved_descriptions.csv"
     
-    model_path = "model_checkpoint.pt"
+    model_path = checkpoint_path
     if not os.path.exists(model_path):
         print(f"Error: Model checkpoint '{model_path}' not found.")
         print("Please train a model first using train_gcn.py")
@@ -97,11 +99,11 @@ def main():
     
     emb_dim = len(next(iter(train_emb.values())))
     
-    model = MolGNN(out_dim=emb_dim).to(DEVICE)
-    print(f"Loading model from {model_path}")
-    model.load_state_dict(torch.load(model_path, map_location=DEVICE))
-    model.eval()
-    
+    print(f"Loading architecture and weights from {model_path}")
+    model = load_checkpoint(model_path, MolGNN, DEVICE)
+    if model.proj[-1].out_features != emb_dim:
+        raise ValueError('Checkpoint output width does not match the training text embeddings')
+
     retrieve_descriptions(
         model=model,
         train_data=TRAIN_GRAPHS,
@@ -114,5 +116,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--checkpoint", default=DEFAULT_CHECKPOINT)
+    main(parser.parse_args().checkpoint)
 
